@@ -392,11 +392,15 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 
 | 指标 | 裁剪前 | 裁剪后 | 变化 |
 |---|---:|---:|---:|
-| APK（debug，未混淆） | 36.96 MB | 31.36 MB | **−5.60 MB（−15%）** |
-| dex 条目 | 24 | 21 | −3 |
-| Kotlin/Java 代码行 | 140,286 | 约 127,100 | **−13,187 行（−9.4%）** |
-| 变更文件 | — | 141 | +61 / −13,187 |
+| APK（debug，未混淆） | 36.96 MB | 31.36 MB | **−5.60 MB（−15.1%）** |
+| APK（release，R8 + 资源压缩，未签名） | 19.07 MB | 16.20 MB | **−2.87 MB（−15.1%）** |
+| dex 条目（debug） | 24 | 21 | −3 |
+| Kotlin/Java 代码行 | 140,286 | 约 127,050 | **−13,237 行（−9.4%）** |
+| 变更文件 | — | 146 | +142 / −13,237 |
 | 第三方依赖 | — | 减少 6 个 | firebase×3、gsyvideoplayer×2、danmaku、LyricViewX |
+
+验证：`:app:assembleDebug` ✅、`:app:assembleRelease`（含 lintVital + R8）✅。
+产物：`legado-E-slim-debug.apk`（可直接安装，包名 `io.legado.app.debug`，可与原版共存）、`legado-E-slim-release-unsigned.apk`（需自行签名）。
 
 ### 10.2 提交清单（按顺序，均可单独 revert）
 
