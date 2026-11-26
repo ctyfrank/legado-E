@@ -1,5 +1,6 @@
 package io.legado.app.ui.association
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.viewModels
@@ -131,6 +132,11 @@ class FileAssociationActivity :
 
     private fun importBook(uri: Uri) {
         if (uri.isContentScheme()) {
+            // 优先就地读取：能拿到持久化读权限时直接引用原文件，不再复制到书籍目录
+            if (tryImportInPlace(uri)) {
+                importBook(null, uri)
+                return
+            }
             val treeUriStr = AppConfig.defaultBookTreeUri
             if (treeUriStr.isNullOrEmpty()) {
                 localBookTreeSelect.launch {
@@ -143,6 +149,21 @@ class FileAssociationActivity :
         } else {
             importBook(null, uri)
         }
+    }
+
+    /**
+     * 尝试直接就地读取外部传入的 content:// 文件，避免把整本书复制一份。
+     *
+     * 前提是来源 App 授予的是「可持久化」的读权限（ACTION_OPEN_DOCUMENT 类授权）。
+     * 拿不到持久化权限时不能就地读（进程重启后 URI 失效），返回 false 走原来的复制流程。
+     */
+    private fun tryImportInPlace(uri: Uri): Boolean {
+        return runCatching {
+            contentResolver.takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+            contentResolver.openInputStream(uri)?.use { true } ?: false
+        }.getOrDefault(false)
     }
 
     private fun importBook(treeUri: Uri?, uri: Uri) {
