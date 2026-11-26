@@ -60,7 +60,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import splitties.views.bottomPadding
 import kotlin.coroutines.resume
-import io.legado.app.ui.association.ImportDictRuleDialog
 import io.legado.app.ui.association.ImportHttpTtsDialog
 import io.legado.app.ui.association.ImportTxtTocRuleDialog
 import io.legado.app.utils.StringUtils
@@ -508,8 +507,7 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                             showDialogFragment(ImportBookSourceDialog(url))
                         StringUtils.RSS_SOURCE ->
                             showDialogFragment(ImportRssSourceDialog(url))
-                        StringUtils.DICT_RULE ->
-                            showDialogFragment(ImportDictRuleDialog(url))
+
                         StringUtils.REPLACE_RULE ->
                             showDialogFragment(ImportReplaceRuleDialog(url))
                         StringUtils.TOC_RULE ->
