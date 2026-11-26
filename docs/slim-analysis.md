@@ -266,7 +266,7 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 
 `app/build.gradle:24`：`versionCode 10000 + git rev-list HEAD --count`。
 → 源码包没有 `.git`（或浅克隆）会构建失败；浅克隆还会让 versionCode 偏小，导致无法覆盖安装旧包。
-当前完整克隆 7,243 提交 → versionCode 17,253。
+当前完整克隆 7,243 提交 → versionCode 17,243；`slim` 分支又加了若干提交，实际为 17,25x。
 
 ### 6.12 【低】保留项不要误删
 
@@ -338,7 +338,7 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 | 网络（Java/HTTPS） | ✅ 正常（Java 自带 TLS 栈，不受 schannel 影响） |
 | 网络（git HTTPS） | ✅ 沙箱以 full-access 运行时（Medium IL）可正常 clone/push；沙箱降权到 Low IL 时 schannel 会报 `SEC_E_NO_CREDENTIALS` |
 | `.git` | ✅ 完整克隆（7,243 提交），分支 `main` / 工作分支 `slim` |
-| versionCode | `10000 + git rev-list HEAD --count` → 当前 17,253 |
+| versionCode | `10000 + git rev-list HEAD --count` → 当前 17,25x（随提交数增长） |
 | Firebase | 🗑 已移除（依赖 + 插件 + `google-services.json`） |
 | Cronet `.so` | 运行期下载，不阻塞构建 |
 
