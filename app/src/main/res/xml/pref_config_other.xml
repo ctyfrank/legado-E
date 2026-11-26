@@ -170,13 +170,6 @@
             android:summary="@string/show_add_to_shelf_alert_summary"
             android:title="@string/show_add_to_shelf_alert_title" />
 
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="true"
-            android:key="showMangaUi"
-            android:title="@string/show_manga_ui"
-            app:iconSpaceReserved="false" />
-
-
         <io.legado.app.lib.prefs.Preference
             android:key="webPort"
             android:title="@string/web_port_title"
@@ -227,6 +220,5 @@
             app:iconSpaceReserved="false" />
 
     </io.legado.app.lib.prefs.PreferenceCategory>
-
 
 </androidx.preference.PreferenceScreen>

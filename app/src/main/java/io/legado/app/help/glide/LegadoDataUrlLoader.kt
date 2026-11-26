@@ -9,7 +9,6 @@ import com.bumptech.glide.load.model.ModelLoaderFactory
 import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.signature.ObjectKey
 import io.legado.app.exception.NoStackTraceException
-import io.legado.app.model.ReadManga
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.ImageUtils
 import com.script.rhino.runScriptWithContext
@@ -24,9 +23,6 @@ class LegadoDataUrlLoader : ModelLoader<String, InputStream> {
         height: Int,
         options: Options
     ): ModelLoader.LoadData<InputStream>? {
-        if (options.get(OkHttpModelLoader.mangaOption) == false) {
-            return null
-        }
         return ModelLoader.LoadData(ObjectKey(model), LegadoDataUrlFetcher(model))
     }
 
@@ -44,16 +40,16 @@ class LegadoDataUrlLoader : ModelLoader<String, InputStream> {
         ) {
             try {
                 val bytes = AnalyzeUrl(
-                    model, source = ReadManga.bookSource,
+                    model, source = null,
                     coroutineContext = coroutineContext
                 ).getByteArray()
                 val decoded = runScriptWithContext(coroutineContext) {
                     ImageUtils.decode(
-                        model, bytes, isCover = false, ReadManga.bookSource, ReadManga.book
+                        model, bytes, isCover = true, null
                     )?.inputStream()
                 }
                 if (decoded == null) {
-                    throw NoStackTraceException("漫画图片解密失败")
+                    throw NoStackTraceException("图片解密失败")
                 }
                 callback.onDataReady(decoded)
             } catch (e: Exception) {
