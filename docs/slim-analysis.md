@@ -265,7 +265,8 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 ### 6.11 【低但坑新环境】`build.gradle` 依赖 git 提交数
 
 `app/build.gradle:24`：`versionCode 10000 + git rev-list HEAD --count`。
-→ 源码包没有 `.git`（或浅克隆）会构建失败。本次已建本地基线提交，版本号从 10001 起。
+→ 源码包没有 `.git`（或浅克隆）会构建失败；浅克隆还会让 versionCode 偏小，导致无法覆盖安装旧包。
+当前完整克隆 7,243 提交 → versionCode 17,253。
 
 ### 6.12 【低】保留项不要误删
 
@@ -330,13 +331,15 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 
 | 项 | 状态 |
 |---|---|
-| JDK 17 | ✅ `E:\Program Files\Java\jdk-17` |
-| Android SDK | ⚠️ 只有 `platforms/android-34`、`build-tools/34.0.0`；项目要 **compileSdk 36**，需补装 |
-| Gradle | ⚠️ wrapper 要 **8.14.4**（本机缓存只有 8.4），首次构建需下载约 130 MB |
-| 网络（Java/HTTPS） | ✅ `services.gradle.org` / `dl.google.com` / `repo1.maven.org` 均 200 |
-| 网络（git HTTPS） | ❌ schannel `SEC_E_NO_CREDENTIALS`：`git clone/push` 不可用；本次经 GitHub tarball 取源码 |
-| `.git` | ✅ 已建本地基线提交，可 `git diff` 审阅每次裁剪 |
-| Firebase | ⚠️ 存在 `app/google-services.json`（含明文 api_key，仅 3 个包名变体） |
+| JDK 17 | ✅ `E:\Program Files\Java\jdk-17`（Temurin 17.0.21） |
+| Android SDK | ✅ 已装 `platforms/android-36` + `build-tools/36.0.0`（都在 E 盘） |
+| Gradle | ✅ wrapper 8.14.4 已缓存到 `E:\Program\github\.gradle-home` |
+| Gradle 缓存体积 | 约 560 MB（`GRADLE_USER_HOME` 指到 E 盘，不占 C 盘） |
+| 网络（Java/HTTPS） | ✅ 正常（Java 自带 TLS 栈，不受 schannel 影响） |
+| 网络（git HTTPS） | ✅ 沙箱以 full-access 运行时（Medium IL）可正常 clone/push；沙箱降权到 Low IL 时 schannel 会报 `SEC_E_NO_CREDENTIALS` |
+| `.git` | ✅ 完整克隆（7,243 提交），分支 `main` / 工作分支 `slim` |
+| versionCode | `10000 + git rev-list HEAD --count` → 当前 17,253 |
+| Firebase | 🗑 已移除（依赖 + 插件 + `google-services.json`） |
 | Cronet `.so` | 运行期下载，不阻塞构建 |
 
 ---
@@ -346,7 +349,7 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 1. **基线**：先 `assembleDebug` 成功一次，记录 APK 体积与 versionCode。
 2. **零风险批**：S-Pen（Manifest 2 段 + `spen_remote_actions.xml`）、`BookChapterReview`、`ReviewColumn`、Firebase、7 个 Launcher 变体、字体选择。
 3. **媒体栈**：先改 §4.1 两处分派 → 删 Manifest → 删 UI/Service/model → 删布局/菜单/字符串 → 去 gradle 依赖。**每删一块编译一次**。
-4. **Web 服务**：删 `WebService`/`WebTileService`/`web/**`/`assets/web/{vue,uploadBook,assets,images,index.html}`/`nanohttpd`/`modules/web`（保留 `assets/web/help`）。
+4. ~~**Web 服务**~~：**按需求保留**（Web 阅读要用）。若要删：`WebService`/`WebTileService`/`web/**`/`assets/web/{vue,uploadBook,assets,images,index.html}`/`nanohttpd`/`modules/web`（`assets/web/help` 要留）。
 5. **RSS**：先做 §6.1/§6.2（DB）与 §6.5（备份），再删 UI 与解析层。
 6. **朗读**：服务 → 菜单 → Activity → 配置 → Manifest（22 个文件）。
 7. **最后**才动正文搜索等"碰骨架"的功能。
@@ -378,3 +381,71 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 | 欢迎页多图标 | Manifest:36-127（92 行）、`LauncherIconHelp.kt` | `ThemeConfigFragment.kt:147`、`Restore.kt:305`、`BackupConfig.kt:59` |
 | 字体 | `ReadStyleDialog.kt:118` | `PreferKey.fontFolder` |
 | RuleSub | Manifest:189-192、`RssFragment.kt:131-139` | `RuleUpdate` 与书源订阅共用 |
+
+---
+
+## 10. 已执行的裁剪（实测记录）
+
+> 分支 `slim`，基线 `main`。所有改动均通过 `:app:assembleDebug` 编译验证。
+
+### 10.1 结果总览
+
+| 指标 | 裁剪前 | 裁剪后 | 变化 |
+|---|---:|---:|---:|
+| APK（debug，未混淆） | 36.96 MB | 31.36 MB | **−5.60 MB（−15%）** |
+| dex 条目 | 24 | 21 | −3 |
+| Kotlin/Java 代码行 | 140,286 | 约 127,100 | **−13,187 行（−9.4%）** |
+| 变更文件 | — | 141 | +61 / −13,187 |
+| 第三方依赖 | — | 减少 6 个 | firebase×3、gsyvideoplayer×2、danmaku、LyricViewX |
+
+### 10.2 提交清单（按顺序，均可单独 revert）
+
+| # | 提交 | 内容 | 行数 |
+|---|---|---|---:|
+| 1 | `docs:` | 本分析报告 | +380 |
+| 2 | `chore:` | 移除 Firebase 统计（代码 0 引用）+ google-services 插件 | −93 |
+| 3 | `refactor:` | 清理章节评论死代码（BookChapterReview / ReviewColumn / reviewPaint） | −99 |
+| 4 | `chore:` | 移除 Samsung S-Pen 遥控声明 | −43 |
+| 5 | `feat:` | 移除检查更新（含 AppVariant/签名判定、UpdateTest） | −331 |
+| 6 | `feat:` | 移除 7 个备用启动图标 | −174 |
+| 7 | `feat:` | **本地 TXT 就地打开，不再整本复制** | +18 / −2 |
+| 8 | `feat:` | 移除视频播放（含弹幕、悬浮窗） | −4,990 |
+| 9 | `build:` | 本机构建参数（-Xmx4g + 依赖下载重试） | +5 |
+| 10 | `feat:` | 移除漫画阅读 | −4,483 |
+| 11 | `feat:` | 移除音频播放（保留朗读 TTS） | −2,691 |
+
+### 10.3 本地 TXT「不再复制」的改动说明
+
+问题：从其它 App 用「打开方式」打开 txt 时，`FileAssociationActivity.importBook` 会先要求指定「书籍目录」，再把整本书复制进去（`contentResolver.openOutputStream(...).copyTo(...)`），实测并不会变快。
+
+改动：优先 `takePersistableUriPermission` 拿持久化读权限，成功则**直接引用原文件**（`bookUrl = 原 URI`），不复制；拿不到持久化权限（来源未授予）时保留原复制流程兜底，避免重启后读不到书。
+
+注意：
+- 书架内「导入本地书」本来就不复制（走 `HandleFileActivity`，已持久化权限）。
+- 就地引用后，若源 App 删除了该文件，这本书会读不到 —— 这是不复制换来的代价。
+
+### 10.4 保留项（按你的要求 + 判断）
+
+- **本地阅读**：`model/localBook/*`、`modules:book`（EPUB/UMD）、`lib:mobi`、`ui/book/import/local`、`FileAssociationActivity` 全部保留（仅第 7 步改了复制策略）。
+- **Web 阅读（Web 服务）**：`service/WebService`、`web/*`、`assets/web/*`、`modules/web` 源码、`nanohttpd` 依赖全部未动。
+- **朗读 TTS**：`TTSReadAloudService`、`HttpReadAloudService`、`BaseReadAloudService`、`ReadAloud`、`help/exoplayer`、朗读设置未动；仅 `MediaButtonReceiver` 去掉了音频分支。
+- **字体选择**（`ui/font`）：**未删**。它只占 257 行、无可去依赖，但属于真实可用的阅读功能，删除收益低；如需删除，改动点是 `ReadStyleDialog.kt:117-119` + `FontSelectDialog.CallBack` 实现。
+
+### 10.5 下一批候选（未做，等你决定）
+
+| 候选 | 行数 | 风险 | 说明 |
+|---|---:|---|---|
+| RSS 订阅 | 8,406 | 中高 | 要动 Room v89→90、备份清单；视频已删，少了一个牵连 |
+| 朗读 TTS | 1,874 | 中 | 22 个文件；若你不用听书可删 |
+| 正文搜索 | 1,067 | **高** | 动 11 个排版骨架文件 |
+| 字典 | 918 | 低 | 入口 1 处，表可留 |
+| 探索页 / 二维码 / 登录 / 内置浏览器 / 代码编辑器 | ~4,800 | 低-中 | 可去 zxing-lite、sora-editor |
+| 导入导出 / 文件管理界面 | ~1,600 | 低 | 注意 `legado://` Intent 关联会失效 |
+| ContentProvider API | 758 | 中 | 外部工具兼容性；动态快捷方式需迁移调用点 |
+
+### 10.6 回滚方式
+
+```bash
+git checkout main            # 回到未裁剪状态
+git revert <sha>             # 或逐条回滚某一项功能
+```
