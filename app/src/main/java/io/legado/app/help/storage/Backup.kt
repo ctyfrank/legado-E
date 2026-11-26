@@ -45,7 +45,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import androidx.core.content.edit
-import io.legado.app.model.VideoPlay.VIDEO_PREF_NAME
 import kotlinx.coroutines.currentCoroutineContext
 
 /**
@@ -207,7 +206,7 @@ object Backup {
         currentCoroutineContext().ensureActive()
         appCtx.getSharedPreferences(backupPath, "videoConfig")?.let { sp ->
             sp.edit(commit = true) {
-                appCtx.getSharedPreferences(VIDEO_PREF_NAME, Context.MODE_PRIVATE).all.forEach { (key, value) ->
+                appCtx.getSharedPreferences("video_config", Context.MODE_PRIVATE).all.forEach { (key, value) ->
                     when (value) {
                         is Int -> putInt(key, value)
                         is Boolean -> putBoolean(key, value)

@@ -7,7 +7,6 @@ object PreferKey {
     const val themeMode = "themeMode"
     const val userAgent = "userAgent"
     const val customHosts = "customHosts"
-    const val videoSetting = "videoSetting"
     const val editTheme = "editTheme"
     const val editThemeDark = "editThemeDark"
     const val editTemeAuto = "editTemeAuto"
