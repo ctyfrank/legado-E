@@ -65,10 +65,7 @@
         <activity
             android:name=".ui.book.info.edit.BookInfoEditActivity"
             android:launchMode="singleTask" />
-        <!-- 音频播放界面 -->
-        <activity
-            android:name="io.legado.app.ui.book.audio.AudioPlayActivity"
-            android:launchMode="singleTask" />
+
 
         <!-- 授权界面 -->
         <activity
@@ -397,9 +394,7 @@
         <service
             android:name=".service.HttpReadAloudService"
             android:foregroundServiceType="mediaPlayback" />
-        <service
-            android:name=".service.AudioPlayService"
-            android:foregroundServiceType="mediaPlayback" />
+
 
         <service
             android:name=".service.DownloadService"

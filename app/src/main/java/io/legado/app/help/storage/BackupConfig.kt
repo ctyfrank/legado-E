@@ -58,8 +58,7 @@ object BackupConfig {
         PreferKey.webDavDeviceName,
         PreferKey.bitmapCacheSize,
         PreferKey.webServiceWakeLock,
-        PreferKey.readAloudWakeLock,
-        PreferKey.audioPlayWakeLock
+        PreferKey.readAloudWakeLock
     )
 
     //阅读配置
