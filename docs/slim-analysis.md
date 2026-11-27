@@ -392,15 +392,20 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 
 | 指标 | 裁剪前 | 裁剪后 | 变化 |
 |---|---:|---:|---:|
-| APK（debug，未混淆） | 36.96 MB | 31.36 MB | **−5.60 MB（−15.1%）** |
-| APK（release，R8 + 资源压缩，未签名） | 19.07 MB | 16.20 MB | **−2.87 MB（−15.1%）** |
+| APK（debug，未混淆） | 36.96 MB | 31.32 MB | **−5.64 MB（−15.3%）** |
+| APK（release，R8 + 资源压缩，未签名） | 19.07 MB | 16.18 MB | **−2.89 MB（−15.2%）** |
 | dex 条目（debug） | 24 | 21 | −3 |
-| Kotlin/Java 代码行 | 140,286 | 约 127,050 | **−13,237 行（−9.4%）** |
-| 变更文件 | — | 146 | +142 / −13,237 |
-| 第三方依赖 | — | 减少 6 个 | firebase×3、gsyvideoplayer×2、danmaku、LyricViewX |
+| 代码行（app 模块） | 126,348 | 115,342 | **−11,006 行（−8.7%）** |
+| 代码行（含 modules） | 140,286 | 约 129,280 | −11,006 行 |
+| 代码文件 | 968 | 798 | −170 |
+| 变更文件 | — | 167 | +151 / −14,844 |
+| 提交数（main..slim） | — | 15 | — |
+| 第三方依赖 | — | 减少 7 个 | firebase×3、gsyvideoplayer×2、danmaku、LyricViewX |
 
 验证：`:app:assembleDebug` ✅、`:app:assembleRelease`（含 lintVital + R8）✅。
 产物：`legado-E-slim-debug.apk`（可直接安装，包名 `io.legado.app.debug`，可与原版共存）、`legado-E-slim-release-unsigned.apk`（需自行签名）。
+
+远程：已推送至 `ctyfrank/legado-E` 的 **`slim`** 分支（`main` 未改动）。
 
 ### 10.2 提交清单（按顺序，均可单独 revert）
 
@@ -417,6 +422,9 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 | 9 | `build:` | 本机构建参数（-Xmx4g + 依赖下载重试） | +5 |
 | 10 | `feat:` | 移除漫画阅读 | −4,483 |
 | 11 | `feat:` | 移除音频播放（保留朗读 TTS） | −2,691 |
+| 12 | `fix:` | 清理语言包里孤立的 icon_names（lint ExtraTranslation） | −4 个数组 |
+| 13–15 | `docs:` | 报告更新 + release 体积实测 | — |
+| 16 | `feat:` | 移除字典查询（保留数据层） | −1,607 |
 
 ### 10.3 本地 TXT「不再复制」的改动说明
 
