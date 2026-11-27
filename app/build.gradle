@@ -99,6 +99,16 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'cronet-proguard-rules.pro'
         }
+        // 共存版：独立包名 io.legado.app.local，可与官方版/其它版本同时安装
+        coexist {
+            initWith release
+            applicationIdSuffix '.local'
+            versionNameSuffix ''
+            manifestPlaceholders.put("app_name", "@string/app_name")
+            // 用调试证书签名，产出即可直接安装
+            signingConfig signingConfigs.getByName("debug")
+            matchingFallbacks = ['release']
+        }
     }
     //noinspection GrDeprecatedAPIUsage
     flavorDimensions = ['mode']

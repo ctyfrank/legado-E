@@ -15,6 +15,8 @@
 > - 朗读引擎配置里的 `{{js}}` 模板不生效，HTTP 朗读仅支持 `{{speakText}}` / `{{speakSpeed}}` 文本替换；
 > - 书籍简介只支持 `<usehtml>` / `<md>`，`<useweb>` 不可用。
 >
+> **共存版**：`./gradlew :app:assembleAppCoexist` 产出 `io.legado.app.local`（应用名「本地阅读」）的安装包，可与官方版及其它版本同时安装。
+>
 > 裁剪过程、实测数据与回滚方式见 [docs/slim-analysis.md](docs/slim-analysis.md)。
 <div align="center">
 <img width="125" height="125" src="https://gitee.com/lyc486/legado/raw/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="legado"/>
