@@ -1,6 +1,6 @@
 package io.legado.app.help.glide.progress
 
-import io.legado.app.model.analyzeRule.AnalyzeUrl
+import io.legado.app.constant.AppPattern
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -51,7 +51,7 @@ object ProgressManager {
     }
 
     private fun getUrlNoOption(url: String): String {
-        val urlMatcher = AnalyzeUrl.paramPattern.matcher(url)
+        val urlMatcher = AppPattern.paramPattern.matcher(url)
         return if (urlMatcher.find()) {
             url.take(urlMatcher.start())
         } else {

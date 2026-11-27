@@ -7,19 +7,10 @@ import com.bumptech.glide.load.Options
 import com.bumptech.glide.load.data.DataFetcher
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.util.ContentLengthInputStream
-import com.script.rhino.runScriptWithContext
-import io.legado.app.data.entities.BaseSource
 import io.legado.app.exception.NoStackTraceException
-import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.help.http.addHeaders
 import io.legado.app.help.http.okHttpClient
-import io.legado.app.help.source.SourceHelp
-import io.legado.app.model.analyzeRule.AnalyzeUrl
-import io.legado.app.utils.ImageUtils
 import io.legado.app.utils.isWifiConnect
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers.IO
-import kotlinx.coroutines.SupervisorJob
 import okhttp3.Call
 import okhttp3.Request
 import okhttp3.Response
@@ -38,10 +29,6 @@ class OkHttpStreamFetcher(
     private var stream: InputStream? = null
     private var responseBody: ResponseBody? = null
     private var callback: DataFetcher.DataCallback<in InputStream>? = null
-    private var source: BaseSource? = null
-    private val coroutineContext = SupervisorJob()
-    private val coroutineScope = CoroutineScope(coroutineContext)
-    private lateinit var analyzedUrl: GlideUrl
 
     @Volatile
     private var call: Call? = null
@@ -61,18 +48,8 @@ class OkHttpStreamFetcher(
             return
         }
 
-        options.get(OkHttpModelLoader.sourceOriginOption)?.let { sourceUrl ->
-            source = SourceHelp.getSource(sourceUrl)
-        }
-
-        analyzedUrl = AnalyzeUrl(
-            url.toString(),
-            source = source,
-            coroutineContext = coroutineContext
-        ).getGlideUrl()
-
-        val requestBuilder = Request.Builder().url(analyzedUrl.toStringUrl())
-        requestBuilder.addHeaders(analyzedUrl.headers)
+        val requestBuilder = Request.Builder().url(url.toStringUrl())
+        requestBuilder.addHeaders(url.headers)
         val request: Request = requestBuilder.build()
         this.callback = callback
         call = okHttpClient.newCall(request)
@@ -84,13 +61,11 @@ class OkHttpStreamFetcher(
             stream?.close()
         }
         responseBody?.close()
-        coroutineContext.cancel()
         callback = null
     }
 
     override fun cancel() {
         call?.cancel()
-        coroutineContext.cancel()
     }
 
     override fun getDataClass(): Class<InputStream> {
@@ -112,25 +87,13 @@ class OkHttpStreamFetcher(
             callback?.onLoadFailed(HttpException(response.message, response.code))
             return
         }
-        if (ImageUtils.skipDecode(source, true)) {
-            onStreamReady(responseBody!!.byteStream())
-            return
-        }
-        Coroutine.async(coroutineScope, executeContext = IO) {
-            val decodeResult = runScriptWithContext(coroutineContext) {
-                ImageUtils.decode(
-                    analyzedUrl.toStringUrl(), responseBody!!.byteStream(),
-                    isCover = true, source
-                )
-            }
-            onStreamReady(decodeResult)
-        }
+        onStreamReady(responseBody!!.byteStream())
     }
 
     private fun onStreamReady(inputStream: InputStream?) {
         if (inputStream == null) {
             failUrl.add(url.toStringUrl())
-            callback?.onLoadFailed(NoStackTraceException("封面二次解密失败"))
+            callback?.onLoadFailed(NoStackTraceException("图片加载失败"))
         } else {
             val contentLength: Long =
                 if (inputStream is ByteArrayInputStream) inputStream.available().toLong()

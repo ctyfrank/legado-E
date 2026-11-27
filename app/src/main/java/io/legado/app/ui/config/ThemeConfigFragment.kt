@@ -21,7 +21,6 @@ import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.databinding.DialogImageBlurringBinding
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ThemeConfig
-import io.legado.app.help.http.addHeaders
 import io.legado.app.help.http.newCallResponse
 import io.legado.app.help.http.okHttpClient
 import io.legado.app.lib.dialogs.alert
@@ -29,7 +28,6 @@ import io.legado.app.lib.dialogs.selector
 import io.legado.app.lib.prefs.ColorPreference
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
 import io.legado.app.lib.theme.primaryColor
-import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.widget.number.NumberPickerDialog
 import io.legado.app.ui.widget.seekbar.SeekBarChangeListener
@@ -343,11 +341,9 @@ class ThemeConfigFragment : PreferenceFragment(),
             lifecycleScope.launch {
                 kotlin.runCatching {
                     appCtx.toastOnUi("下载背景图片中...")
-                    val analyzeUrl = AnalyzeUrl(uri.toString())
-                    val url = analyzeUrl.urlNoQuery
+                    val url = uri.toString().substringBefore(",{")
                     var file = requireContext().externalFiles
                     val res = okHttpClient.newCallResponse(0) {
-                        addHeaders(analyzeUrl.headerMap)
                         url(url)
                     }
                     val contentType = res.header("Content-Type") ?: "image/jpeg"

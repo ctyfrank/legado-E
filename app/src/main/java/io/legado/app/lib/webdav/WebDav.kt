@@ -8,8 +8,6 @@ import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.http.newCallResponse
 import io.legado.app.help.http.okHttpClient
 import io.legado.app.help.http.text
-import io.legado.app.model.analyzeRule.AnalyzeUrl
-import io.legado.app.model.analyzeRule.CustomUrl
 import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.findNS
 import io.legado.app.utils.findNSPrefix
@@ -44,12 +42,6 @@ open class WebDav(
 ) {
     companion object {
 
-        fun fromPath(path: String): WebDav {
-            val id = AnalyzeUrl(path).serverID ?: throw WebDavException("没有serverID")
-            val authorization = Authorization(id)
-            return WebDav(path, authorization)
-        }
-
         @SuppressLint("DateTimeFormatter")
         private val dateTimeFormatter = DateTimeFormatter.RFC_1123_DATE_TIME
 
@@ -81,7 +73,7 @@ open class WebDav(
     }
 
 
-    private val url: URL = URL(CustomUrl(path).getUrl())
+    private val url: URL = URL(path.substringBefore(",{"))
     private val httpUrl: String? by lazy {
         val raw = url.toString()
             .replace("davs://", "https://")

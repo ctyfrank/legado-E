@@ -1,16 +1,12 @@
 package io.legado.app.model.localBook
 
 import android.net.Uri
-import android.util.Base64
 import androidx.documentfile.provider.DocumentFile
-import com.script.ScriptBindings
-import com.script.rhino.RhinoScriptEngine
 import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.AppPattern
 import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
-import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.exception.EmptyFileException
@@ -35,24 +31,18 @@ import io.legado.app.help.book.simulatedTotalChapterNum
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.webdav.WebDav
 import io.legado.app.lib.webdav.WebDavException
-import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.ArchiveUtils
 import io.legado.app.utils.FileDoc
 import io.legado.app.utils.FileUtils
-import io.legado.app.utils.GSON
 import io.legado.app.utils.MD5Utils
 import io.legado.app.utils.externalFiles
-import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.getFile
 import io.legado.app.utils.inputStream
-import io.legado.app.utils.isAbsUrl
 import io.legado.app.utils.isContentScheme
-import io.legado.app.utils.isDataUrl
 import io.legado.app.utils.printOnDebug
 import kotlinx.coroutines.runBlocking
 import org.apache.commons.text.StringEscapeUtils
 import splitties.init.appCtx
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
@@ -225,17 +215,6 @@ object LocalBook {
     }
 
     /**
-     * 下载在线的文件并自动导入到阅读（txt umd epub)
-     */
-    suspend fun importFileOnLine(
-        str: String,
-        fileName: String,
-        source: BaseSource? = null,
-    ): Book {
-        return importFile(saveBookFile(str, fileName, source))
-    }
-
-    /**
      * 导入本地文件
      */
     fun importFile(uri: Uri): Book {
@@ -348,25 +327,6 @@ object LocalBook {
         val tempFileName = fileName.substringBeforeLast(".")
         var name = ""
         var author = ""
-        if (!AppConfig.bookImportFileName.isNullOrBlank()) {
-            try {
-                //在用户脚本后添加捕获author、name的代码，只要脚本中author、name有值就会被捕获
-                val js =
-                    AppConfig.bookImportFileName + "\nJSON.stringify({author:author,name:name})"
-                //在脚本中定义如何分解文件名成书名、作者名
-                val jsonStr = RhinoScriptEngine.run {
-                    val bindings = ScriptBindings()
-                    bindings["src"] = tempFileName
-                    eval(js, bindings)
-                }.toString()
-                val bookMess = GSON.fromJsonObject<HashMap<String, String>>(jsonStr)
-                    .getOrThrow()
-                name = bookMess["name"] ?: ""
-                author = bookMess["author"]?.takeIf { it.length != tempFileName.length } ?: ""
-            } catch (e: Exception) {
-                AppLog.put("执行导入文件名规则出错\n${e.localizedMessage}", e)
-            }
-        }
         if (name.isBlank()) {
             for (pattern in nameAuthorPatterns) {
                 pattern.matcher(tempFileName).takeIf { it.find() }?.run {
@@ -399,34 +359,6 @@ object LocalBook {
                 }
             }
         }
-    }
-
-    /**
-     * 下载在线的文件
-     */
-    suspend fun saveBookFile(
-        str: String,
-        fileName: String,
-        source: BaseSource? = null,
-    ): Uri {
-        AppConfig.defaultBookTreeUri
-            ?: throw NoBooksDirException()
-        val inputStream = when {
-            str.isAbsUrl() -> AnalyzeUrl(
-                str, source = source, callTimeout = 0,
-                coroutineContext = currentCoroutineContext()
-            ).getInputStreamAwait()
-
-            str.isDataUrl() -> ByteArrayInputStream(
-                Base64.decode(
-                    str.substringAfter("base64,"),
-                    Base64.DEFAULT
-                )
-            )
-
-            else -> throw NoStackTraceException("在线导入书籍支持http/https/DataURL")
-        }
-        return saveBookFile(inputStream, fileName)
     }
 
     @Throws(SecurityException::class)
@@ -492,12 +424,8 @@ object LocalBook {
             AppConfig.defaultBookTreeUri
                 ?: throw NoBooksDirException()
             // 兼容旧版链接
-            val webdav: WebDav = kotlin.runCatching {
-                WebDav.fromPath(webDavUrl)
-            }.getOrElse {
-                AppWebDav.authorization?.let { WebDav(webDavUrl, it) }
-                    ?: throw WebDavException("Unexpected defaultBookWebDav")
-            }
+            val webdav: WebDav = AppWebDav.authorization?.let { WebDav(webDavUrl, it) }
+                ?: throw WebDavException("Unexpected defaultBookWebDav")
             val inputStream = runBlocking {
                 webdav.downloadInputStream()
             }

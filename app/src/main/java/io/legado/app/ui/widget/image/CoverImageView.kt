@@ -31,7 +31,6 @@ import android.view.ViewOutlineProvider
 import androidx.collection.LruCache
 import androidx.core.graphics.createBitmap
 import io.legado.app.data.entities.Book
-import io.legado.app.data.entities.SearchBook
 import io.legado.app.lib.theme.backgroundColor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -260,15 +259,6 @@ class CoverImageView @JvmOverloads constructor(
             }
 
         }
-    }
-
-    fun load(
-        searchBook: SearchBook,
-        loadOnlyWifi: Boolean = false,
-        fragment: Fragment? = null,
-        lifecycle: Lifecycle? = null
-    ) {
-        load(searchBook.coverUrl, searchBook.name, searchBook.author, loadOnlyWifi, searchBook.origin, fragment, lifecycle)
     }
 
     fun load(

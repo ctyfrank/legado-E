@@ -2,10 +2,9 @@ package io.legado.app.utils
 
 import io.legado.app.BuildConfig
 import io.legado.app.constant.AppLog
+import io.legado.app.constant.AppPattern
 import io.legado.app.constant.AppPattern.semicolonRegex
 import io.legado.app.help.config.AppConfig
-import io.legado.app.model.analyzeRule.AnalyzeUrl
-import io.legado.app.model.analyzeRule.CustomUrl
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLDecoder
@@ -43,8 +42,9 @@ object UrlUtil {
 
 
     /* 阅读定义的url,{urlOption} */
-    fun getFileName(analyzeUrl: AnalyzeUrl): String? {
-        return getFileName(analyzeUrl.url, analyzeUrl.headerMap)
+    private fun stripUrlOption(url: String): String {
+        val urlMatcher = AppPattern.paramPattern.matcher(url)
+        return if (urlMatcher.find()) url.substring(0, urlMatcher.start()) else url
     }
 
     /**
@@ -152,7 +152,7 @@ object UrlUtil {
 
     /* 获取合法的文件后缀 */
     fun getSuffix(str: String, default: String? = null): String {
-        val suffix = CustomUrl(str).getUrl()
+        val suffix = stripUrlOption(str)
             .substringAfterLast("/")
             .substringBefore("?")
             .substringBefore("#")

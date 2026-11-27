@@ -20,7 +20,6 @@ import io.legado.app.data.entities.HttpTTS
 import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemHttpTtsBinding
-import io.legado.app.help.DirectLinkUpload
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.lib.dialogs.alert
@@ -29,7 +28,6 @@ import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
 import io.legado.app.ui.association.ImportHttpTtsDialog
 import io.legado.app.ui.file.HandleFileContract
-import io.legado.app.ui.login.SourceLoginActivity
 import io.legado.app.utils.ACache
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.GSON
@@ -79,7 +77,6 @@ class SpeakEngineDialog() : BaseDialogFragment(R.layout.dialog_recycler_view),
             alert(R.string.export_success) {
                 val url = uri.toString()
                 if (url.isAbsUrl()) {
-                    setMessage(DirectLinkUpload.getSummary())
                     val time = System.currentTimeMillis()
                     shibboleth {
                         val shibbolethUrl = StringUtils.toShibboleth(url, StringUtils.TTS_RULE, time)
@@ -314,27 +311,9 @@ class SpeakEngineDialog() : BaseDialogFragment(R.layout.dialog_recycler_view),
                     getItemByLayoutPosition(holder.layoutPosition)?.let { httpTTS ->
                         val id = httpTTS.id.toString()
                         upTts(id)
-                        if (!httpTTS.loginUrl.isNullOrBlank()
-                            && httpTTS.getLoginInfo().isNullOrBlank()
-                        ) {
-                            startActivity<SourceLoginActivity> {
-                                putExtra("type", "httpTts")
-                                putExtra("key", id)
-                            }
-                        }
                     }
                 }
                 cbName.setOnLongClickListener {
-                    getItemByLayoutPosition(holder.layoutPosition)?.let { httpTTS ->
-                        if (!httpTTS.loginUrl.isNullOrBlank()) {
-                            val id = httpTTS.id.toString()
-                            startActivity<SourceLoginActivity> {
-                                putExtra("type", "httpTts")
-                                putExtra("key", id)
-                            }
-                            return@setOnLongClickListener true
-                        }
-                    }
                     false
                 }
                 ivEdit.setOnClickListener {

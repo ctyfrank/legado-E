@@ -35,15 +35,11 @@ import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.ui.about.CrashLogsDialog
-import io.legado.app.ui.association.ImportBookSourceDialog
 import io.legado.app.ui.association.ImportReplaceRuleDialog
-import io.legado.app.ui.association.ImportRssSourceDialog
 import io.legado.app.ui.main.bookshelf.BaseBookshelfFragment
 import io.legado.app.ui.main.bookshelf.style1.BookshelfFragment1
 import io.legado.app.ui.main.bookshelf.style2.BookshelfFragment2
-import io.legado.app.ui.main.explore.ExploreFragment
 import io.legado.app.ui.main.my.MyFragment
-import io.legado.app.ui.main.rss.RssFragment
 import io.legado.app.ui.widget.dialog.TextDialog
 import io.legado.app.ui.widget.text.BadgeView
 import io.legado.app.utils.isCreated
@@ -72,25 +68,21 @@ import io.legado.app.utils.getClipText
 @Suppress("PrivatePropertyName")
 class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
     BottomNavigationView.OnNavigationItemSelectedListener,
-    BottomNavigationView.OnNavigationItemReselectedListener,
-    MainViewModel.CallBack {
+    BottomNavigationView.OnNavigationItemReselectedListener {
 
     override val binding by viewBinding(ActivityMainBinding::inflate)
     override val viewModel by viewModels<MainViewModel>()
     private val idBookshelf = 0
     private val idBookshelf1 = 11
     private val idBookshelf2 = 12
-    private val idExplore = 1
-    private val idRss = 2
     private val idMy = 3
     private var exitTime: Long = 0
     private var bookshelfReselected: Long = 0
-    private var exploreReselected: Long = 0
     private var pagePosition = 0
     private val fragmentMap = hashMapOf<Int, Fragment>()
-    private var bottomMenuCount = 4
+    private var bottomMenuCount = 2
     private val EXIT_INTERVAL = 2000L
-    private val realPositions = arrayOf(idBookshelf, idExplore, idRss, idMy)
+    private val realPositions = arrayOf(idBookshelf, idMy)
     private val adapter by lazy {
         TabFragmentPageAdapter(supportFragmentManager)
     }
@@ -135,20 +127,7 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
             notifyAppCrash()
             //备份同步
             backupSync()
-            //设置回调
-            viewModel.setActivityCallback(this@MainActivity)
-            //自动更新书源
-            binding.viewPagerMain.postDelayed(1000) {
-                viewModel.ruleSubsUp()
-            }
             readShibboleth(1500)
-            //自动更新书籍
-            val isAutoRefreshedBook = savedInstanceState?.getBoolean("isAutoRefreshedBook") ?: false
-            if (AppConfig.autoRefreshBook && !isAutoRefreshedBook) {
-                binding.viewPagerMain.postDelayed(2000) {
-                    viewModel.upAllBookToc()
-                }
-            }
             binding.viewPagerMain.postDelayed(3000) {
                 viewModel.postLoad()
             }
@@ -159,12 +138,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
         when (item.itemId) {
             R.id.menu_bookshelf ->
                 viewPagerMain.setCurrentItem(0, false)
-
-            R.id.menu_discovery ->
-                viewPagerMain.setCurrentItem(realPositions.indexOf(idExplore), false)
-
-            R.id.menu_rss ->
-                viewPagerMain.setCurrentItem(realPositions.indexOf(idRss), false)
 
             R.id.menu_my_config ->
                 viewPagerMain.setCurrentItem(realPositions.indexOf(idMy), false)
@@ -179,14 +152,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                     bookshelfReselected = System.currentTimeMillis()
                 } else {
                     (fragmentMap[getFragmentId(0)] as? BaseBookshelfFragment)?.gotoTop()
-                }
-            }
-
-            R.id.menu_discovery -> {
-                if (System.currentTimeMillis() - exploreReselected > 300) {
-                    exploreReselected = System.currentTimeMillis()
-                } else {
-                    (fragmentMap[1] as? ExploreFragment)?.compressExplore()
                 }
             }
         }
@@ -348,12 +313,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
     }
 
     override fun observeLiveBus() {
-        viewModel.onUpBooksLiveData.observe(this) {
-            if (onUpBooksBadgeView == null) {
-                onUpBooksBadgeView = binding.bottomNavigationView.addBadgeView(0)
-            }
-            onUpBooksBadgeView!!.setBadgeCount(it)
-        }
         observeEvent<String>(EventBus.RECREATE) {
             recreate()
         }
@@ -370,44 +329,21 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                 }
             }
         }
-        observeEvent<String>(PreferKey.threadCount) {
-            viewModel.upPool()
-        }
     }
 
     private fun upBottomMenu() {
-        val showDiscovery = AppConfig.showDiscovery
-        val showRss = AppConfig.showRSS
         binding.bottomNavigationView.menu.let { menu ->
-            menu.findItem(R.id.menu_discovery).isVisible = showDiscovery
-            menu.findItem(R.id.menu_rss).isVisible = showRss
+            menu.findItem(R.id.menu_bookshelf).isVisible = true
+            menu.findItem(R.id.menu_my_config).isVisible = true
         }
-        var index = 0
-        if (showDiscovery) {
-            index++
-            realPositions[index] = idExplore
-        }
-        if (showRss) {
-            index++
-            realPositions[index] = idRss
-        }
-        index++
-        realPositions[index] = idMy
-        bottomMenuCount = index + 1
+        realPositions[0] = idBookshelf
+        realPositions[1] = idMy
+        bottomMenuCount = 2
         adapter.notifyDataSetChanged()
     }
 
     private fun upHomePage() {
         when (AppConfig.defaultHomePage) {
-            "bookshelf" -> {}
-            "explore" -> if (AppConfig.showDiscovery) {
-                binding.viewPagerMain.setCurrentItem(realPositions.indexOf(idExplore), false)
-            }
-
-            "rss" -> if (AppConfig.showRSS) {
-                binding.viewPagerMain.setCurrentItem(realPositions.indexOf(idRss), false)
-            }
-
             "my" -> binding.viewPagerMain.setCurrentItem(realPositions.indexOf(idMy), false)
         }
     }
@@ -443,8 +379,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
             val fragmentId = getId(position)
             if ((fragmentId == idBookshelf1 && any is BookshelfFragment1)
                 || (fragmentId == idBookshelf2 && any is BookshelfFragment2)
-                || (fragmentId == idExplore && any is ExploreFragment)
-                || (fragmentId == idRss && any is RssFragment)
                 || (fragmentId == idMy && any is MyFragment)
             ) {
                 return POSITION_UNCHANGED
@@ -456,8 +390,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
             return when (getId(position)) {
                 idBookshelf1 -> BookshelfFragment1(position)
                 idBookshelf2 -> BookshelfFragment2(position)
-                idExplore -> ExploreFragment(position)
-                idRss -> RssFragment(position)
                 else -> MyFragment(position)
             }
         }
@@ -478,20 +410,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
 
     }
 
-    override fun openImportUi(type:Int, source: String) {
-        when (type) {
-            0 -> showDialogFragment(
-                ImportBookSourceDialog(source)
-            )
-            1 -> showDialogFragment(
-                ImportRssSourceDialog(source)
-            )
-            2 -> showDialogFragment(
-                ImportReplaceRuleDialog(source)
-            )
-        }
-    }
-
     /**
      * 读取导入口令
      */
@@ -502,18 +420,11 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                 if ("#L:" in text) {
                     this@MainActivity.clearClip() //清理一下防重复
                     val (url, type, customWord) = StringUtils.unShibboleth(text)
-                    when(type) {
-                        StringUtils.BOOK_SOURCE ->
-                            showDialogFragment(ImportBookSourceDialog(url))
-                        StringUtils.RSS_SOURCE ->
-                            showDialogFragment(ImportRssSourceDialog(url))
-
+                    when (type) {
                         StringUtils.REPLACE_RULE ->
                             showDialogFragment(ImportReplaceRuleDialog(url))
                         StringUtils.TOC_RULE ->
                             showDialogFragment(ImportTxtTocRuleDialog(url))
-                        StringUtils.TTS_RULE ->
-                            showDialogFragment(ImportHttpTtsDialog(url))
                         else -> showDialogFragment(ImportHttpTtsDialog(url))
                     }
                 }

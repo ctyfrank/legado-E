@@ -3,7 +3,6 @@ package io.legado.app.utils
 import android.annotation.SuppressLint
 import android.text.TextUtils.isEmpty
 import android.util.Base64
-import io.legado.app.help.DirectLinkUpload
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -435,10 +434,7 @@ object StringUtils {
             }
         }
 
-        val expiryDate = DirectLinkUpload.getExpiryDate()
-        val expiresAt = if (expiryDate < 1) 0 else {
-            time + expiryDate.toLong() * 60 * 60 * 24 * 1000
-        }
+        val expiresAt = 0
         return "复制口令到阅读导入$result！$type©${expiresAt.toString().take(7)}¥Sigma^"
     }
 

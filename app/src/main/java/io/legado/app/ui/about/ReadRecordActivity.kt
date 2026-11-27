@@ -19,7 +19,7 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.LocalConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.primaryTextColor
-import io.legado.app.ui.book.search.SearchActivity
+import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.applyNavigationBarPadding
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.cnCompare
@@ -189,7 +189,7 @@ class ReadRecordActivity : BaseActivity<ActivityReadRecordBinding>() {
                             appDb.bookDao.findByName(item.bookName).firstOrNull()
                         }
                         if (book == null) {
-                            SearchActivity.start(this@ReadRecordActivity, item.bookName)
+                            toastOnUi("书籍不存在")
                         } else {
                             startActivityForBook(book)
                         }

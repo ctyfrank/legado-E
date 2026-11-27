@@ -2,9 +2,30 @@ package io.legado.app.help
 
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.exception.ConcurrentException
-import io.legado.app.model.analyzeRule.AnalyzeUrl.ConcurrentRecord
 import kotlinx.coroutines.delay
 import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * 并发访问记录（原位于 AnalyzeUrl，纯本地版保留用于在线朗读引擎的并发率控制）
+ */
+data class ConcurrentRecord(
+    /**
+     * 开始访问时间
+     */
+    var time: Long,
+    /**
+     * 限制次数
+     */
+    var accessLimit: Int,
+    /**
+     * 间隔时间
+     */
+    var interval: Int,
+    /**
+     * 正在访问的个数
+     */
+    var frequency: Int
+)
 
 class ConcurrentRateLimiter(source: BaseSource?) {
 

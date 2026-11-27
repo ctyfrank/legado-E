@@ -12,31 +12,18 @@ import android.os.Build
 import com.github.liuyueyi.quick.transfer.constants.TransType
 import com.jeremyliao.liveeventbus.LiveEventBus
 import com.jeremyliao.liveeventbus.logger.DefaultLogger
-import com.script.rhino.ReadOnlyJavaObject
-import com.script.rhino.RhinoScriptEngine
-import com.script.rhino.RhinoWrapFactory
 import io.legado.app.base.AppContextWrapper
 import io.legado.app.constant.AppConst.channelIdDownload
 import io.legado.app.constant.AppConst.channelIdReadAloud
 import io.legado.app.constant.AppConst.channelIdWeb
 import io.legado.app.constant.PreferKey
 import io.legado.app.data.appDb
-import io.legado.app.data.entities.Book
-import io.legado.app.data.entities.BookChapter
-import io.legado.app.data.entities.BookSource
-import io.legado.app.data.entities.HttpTTS
-import io.legado.app.data.entities.RssSource
-import io.legado.app.data.entities.rule.BookInfoRule
-import io.legado.app.data.entities.rule.ContentRule
-import io.legado.app.data.entities.rule.ExploreRule
-import io.legado.app.data.entities.rule.SearchRule
 import io.legado.app.help.AppFreezeMonitor
 import io.legado.app.help.AppWebDav
 import io.legado.app.help.CrashHandler
 import io.legado.app.help.DefaultData
 import io.legado.app.help.DispatchersMonitor
 import io.legado.app.help.LifecycleHelp
-import io.legado.app.help.RuleBigDataHelp
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
@@ -46,8 +33,6 @@ import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.help.http.Cronet
 import io.legado.app.help.http.ObsoleteUrlFactory
 import io.legado.app.help.http.okHttpClient
-import io.legado.app.help.rhino.NativeBaseSource
-import io.legado.app.help.source.SourceHelp
 import io.legado.app.help.storage.Backup
 import io.legado.app.model.BookCover
 import io.legado.app.utils.ChineseUtils
@@ -94,16 +79,8 @@ class App : Application() {
             DispatchersMonitor.init()
             URL.setURLStreamHandlerFactory(ObsoleteUrlFactory(okHttpClient))
             launch { installGmsTlsProvider(appCtx) }
-            initRhino()
             //初始化封面
             BookCover.toString()
-            //清除过期数据
-            appDb.cacheDao.clearDeadline(System.currentTimeMillis())
-            if (getPrefBoolean(PreferKey.autoClearExpired, true)) {
-                val clearTime = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
-                appDb.searchBookDao.clearExpired(clearTime)
-            }
-            RuleBigDataHelp.clearInvalid()
             BookHelp.clearInvalidCache()
             Backup.clearCache()
             ReadBookConfig.clearBgAndCache()
@@ -118,7 +95,6 @@ class App : Application() {
                 2 -> ChineseUtils.preLoad(true, TransType.SIMPLE_TO_TRADITIONAL)
             }
             //调整排序序号
-            SourceHelp.adjustSortNumber()
             //同步阅读记录
             if (AppConfig.syncBookProgress) {
                 AppWebDav.downloadAllBookProgress()
@@ -218,19 +194,6 @@ class App : Application() {
                 webChannel
             )
         )
-    }
-
-    private fun initRhino() {
-        RhinoScriptEngine
-        RhinoWrapFactory.register(BookSource::class.java, NativeBaseSource.factory)
-        RhinoWrapFactory.register(RssSource::class.java, NativeBaseSource.factory)
-        RhinoWrapFactory.register(HttpTTS::class.java, NativeBaseSource.factory)
-        RhinoWrapFactory.register(ExploreRule::class.java, ReadOnlyJavaObject.factory)
-        RhinoWrapFactory.register(SearchRule::class.java, ReadOnlyJavaObject.factory)
-        RhinoWrapFactory.register(BookInfoRule::class.java, ReadOnlyJavaObject.factory)
-        RhinoWrapFactory.register(ContentRule::class.java, ReadOnlyJavaObject.factory)
-        RhinoWrapFactory.register(BookChapter::class.java, ReadOnlyJavaObject.factory)
-        RhinoWrapFactory.register(Book.ReadConfig::class.java, ReadOnlyJavaObject.factory)
     }
 
     class EventLogger : DefaultLogger() {

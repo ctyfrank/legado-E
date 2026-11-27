@@ -13,6 +13,9 @@ object AppPattern {
     //匹配格式化后的图片格式
     val imgPattern: Pattern = Pattern.compile("<img[^>]*src=\"([^\"]*(?:\"[^>]+\\})?)\"[^>]*>")
 
+    //url后附加参数 (原来位于 AnalyzeUrl 中，纯本地版保留该常量供排版/图片处理使用)
+    val paramPattern: Pattern = Pattern.compile("\\s*,\\s*(?=\\{)")
+
     //匹配自定义html格式字符串
     val useHtmlRegex = Regex("<usehtml>.*?</usehtml>", RegexOption.DOT_MATCHES_ALL) //.包含换行
 

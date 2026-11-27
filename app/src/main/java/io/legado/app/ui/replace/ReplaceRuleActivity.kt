@@ -19,7 +19,6 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.databinding.ActivityReplaceRuleBinding
 import io.legado.app.databinding.DialogEditTextBinding
-import io.legado.app.help.DirectLinkUpload
 import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.dialogs.alert
@@ -93,7 +92,6 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
             alert(R.string.export_success) {
                 val url = uri.toString()
                 if (url.isAbsUrl()) {
-                    setMessage(DirectLinkUpload.getSummary())
                     val time = System.currentTimeMillis()
                     shibboleth {
                         val shibbolethUrl = StringUtils.toShibboleth(url, StringUtils.REPLACE_RULE, time)

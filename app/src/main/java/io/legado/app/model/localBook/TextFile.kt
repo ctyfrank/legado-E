@@ -1,8 +1,6 @@
 package io.legado.app.model.localBook
 
 import androidx.annotation.Keep
-import com.script.ScriptBindings
-import com.script.rhino.RhinoScriptEngine
 import io.legado.app.constant.AppLog
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
@@ -534,21 +532,11 @@ class TextFile(private var book: Book) {
         return mTocRule
     }
 
-    @Keep
-    @Suppress("unused")
-    class JsExtensions(val lastVolumeTitle: MutableRef<String>, val toc: ArrayList<BookChapter>? = null) {
-        fun putVolume(title: String) {
-            lastVolumeTitle.value = title
-            if (toc != null) {
-                val start = toc.lastOrNull()?.end ?: 0
-                toc.add(BookChapter(title = title, isVolume = true, start = start, end = start))
-            }
-        }
-    }
-
     /**
      * 净化标题
+     * 纯本地版：JS 引擎已移除，标题不再执行 @js 净化规则，原样返回
      */
+    @Suppress("UNUSED_PARAMETER")
     private fun replacement(
         content: String,
         jsStr: String?,
@@ -556,12 +544,10 @@ class TextFile(private var book: Book) {
         prevTitle: String? = null,
         prevLength: Int = -1
     ): String {
-        if (jsStr.isNullOrBlank()) {
-            return content
-        }
-        return evalJs(content, jsStr, toc.size + 1, prevTitle, prevLength, toc)
+        return content
     }
 
+    @Suppress("UNUSED_PARAMETER")
     private fun replacement(
         content: String,
         jsStr: String?,
@@ -569,24 +555,7 @@ class TextFile(private var book: Book) {
         prevTitle: String? = null,
         prevLength: Int = -1
     ): String {
-        if (jsStr.isNullOrBlank()) {
-            return content
-        }
-        return evalJs(content, jsStr, index + 1, prevTitle, prevLength)
-    }
-
-    private fun evalJs(content: String, jsStr: String, index: Int, prevTitle: String?, prevLength: Int = -1, toc: ArrayList<BookChapter>? = null):String {
-        return RhinoScriptEngine.run {
-            val bindings = ScriptBindings()
-            bindings["result"] = content
-            bindings["book"] = replaceBook
-            bindings["index"] = index
-            bindings["prevTitle"] = prevTitle
-            bindings["prevLength"] = prevLength
-            bindings["lastVolumeTitle"] = lastVolumeTitle.value
-            bindings["java"] = JsExtensions(lastVolumeTitle, toc)
-            eval(jsStr, bindings)
-        }.toString()
+        return content
     }
 
 

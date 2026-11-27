@@ -13,8 +13,6 @@ import io.legado.app.base.BaseViewModel
 import io.legado.app.constant.AppLog
 import io.legado.app.help.CacheManager
 import io.legado.app.help.config.AppConfig
-import io.legado.app.help.http.BackstageWebView
-import io.legado.app.help.webView.WebJsExtensions.Companion.nameCache
 import io.legado.app.utils.printOnDebug
 import io.legado.app.utils.toastOnUi
 import org.eclipse.tm4e.core.registry.IThemeSource
@@ -112,81 +110,13 @@ class CodeEditViewModel(application: Application) : BaseViewModel(application) {
             if (isHtml) {
                 return@execute formatCodeHtml(text)
             }
-            var result = ""
-            var start = 0
-            val indexS = text.indexOf("<js>")
-            if (indexS >= 0) {
-                if (indexS > 0) {
-                    result += text.substring(start, indexS).trim()
-                }
-                val indexE = text.indexOf("</js>", indexS)
-                val jsCode = text.substring(indexS + 4, indexE)
-                result += "<js>\n"
-                result += webFormatCode(jsCode)
-                result += "\n</js>"
-                start = indexE + 5
-            }
-            val indexS2 = text.indexOf("@js:")
-            if (indexS2 >= 0) {
-                if (indexS2 > start) {
-                    result += text.substring(start, indexS2).trim()
-                }
-                val jsCode = text.substring(indexS2 + 4)
-                result += "@js:\n"
-                result += webFormatCode(jsCode)
-                start = text.length
-            } else {
-                val indexS2 = text.indexOf("@webjs:")
-                if (indexS2 >= 0) {
-                    if (indexS2 > start) {
-                        result += text.substring(start, indexS2).trim()
-                    }
-                    val jsCode = text.substring(indexS2 + 7)
-                    result += "@webjs:\n"
-                    result += webFormatCode(jsCode)
-                    start = text.length
-                }
-            }
-            if (start == 0) {
-                result += webFormatCode(text)
-                start = text.length
-            }
-            if (text.length > start) {
-                result += text.substring(start).trim()
-            }
-            result
+            // 纯本地版：JS 美化依赖后台 WebView + CDN 脚本，已移除，仅做首尾去空行
+            text.trim()
         }.onSuccess {
             editor.setText(it)
         }.onError {
             AppLog.put("格式化失败",it, true)
         }
-    }
-
-    private suspend fun webFormatCode(jsCode: String): String? {
-        CacheManager.putMemory("web_format_code", jsCode)
-        return BackstageWebView(
-            url = null,
-            html = """<html><body><script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify.min.js"></script>
-                <script>
-                window.re = js_beautify($nameCache.getFromMemory('web_format_code'), {
-                indent_size: 4,
-                indent_char: ' ',
-                preserve_newlines: true,
-                max_preserve_newlines: 5,
-                brace_style: 'collapse',
-                space_before_conditional: true,
-                unescape_strings: false,
-                jslint_happy: false,
-                end_with_newline: false,
-                wrap_line_length: 0,
-                comma_first: false
-                });
-                </script></body></html>""".trimIndent(),
-            javaScript = "window.re",
-            cacheFirst = true,
-            timeout = 5000,
-            isRule = true
-        ).getStrResponse().body
     }
 
     private fun formatCodeHtml(html: String): String? {

@@ -54,7 +54,7 @@ import androidx.core.view.isVisible
 import androidx.core.text.parseAsHtml
 import androidx.core.view.postDelayed
 import io.legado.app.help.TextViewTagHandler
-import io.legado.app.model.analyzeRule.AnalyzeUrl.Companion.paramPattern
+import io.legado.app.constant.AppPattern.paramPattern
 import io.noties.markwon.Markwon
 import io.noties.markwon.image.AsyncDrawableSpan
 

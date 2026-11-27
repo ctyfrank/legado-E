@@ -18,7 +18,6 @@ import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.about.AppLogDialog
 import io.legado.app.ui.code.CodeEditActivity
-import io.legado.app.ui.login.SourceLoginActivity
 import io.legado.app.ui.widget.code.addJsPattern
 import io.legado.app.ui.widget.code.addJsonPattern
 import io.legado.app.ui.widget.code.addLegadoPattern
@@ -141,13 +140,6 @@ class HttpTtsEditDialog() : BaseDialogFragment(R.layout.dialog_http_tts_edit, tr
             R.id.menu_login -> dataFromView().let { httpTts ->
                 if (httpTts.loginUrl.isNullOrBlank()) {
                     toastOnUi("登录url不能为空")
-                } else {
-                    viewModel.save(httpTts) {
-                        startActivity<SourceLoginActivity> {
-                            putExtra("type", "httpTts")
-                            putExtra("key", httpTts.id.toString())
-                        }
-                    }
                 }
             }
             R.id.menu_show_login_header -> alert {

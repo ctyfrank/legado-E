@@ -432,6 +432,7 @@ object DatabaseMigrations {
             db.execSQL("DROP TABLE IF EXISTS rssStars")
             db.execSQL("DROP TABLE IF EXISTS rssReadRecords")
             db.execSQL("DROP TABLE IF EXISTS sourceSubs")
+            db.execSQL("DROP TABLE IF EXISTS searchBooks")
         }
     }
 }

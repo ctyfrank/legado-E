@@ -70,7 +70,6 @@ import java.io.FileOutputStream
 import androidx.lifecycle.lifecycleScope
 import io.legado.app.help.http.addHeaders
 import io.legado.app.help.http.newCallResponse
-import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.setSelectionSafely
 import kotlinx.coroutines.launch
 
@@ -427,11 +426,9 @@ class BgTextConfigDialog : BaseDialogFragment(R.layout.dialog_read_bg_text) {
             lifecycleScope.launch {
                 kotlin.runCatching {
                     appCtx.toastOnUi("下载图片中...")
-                    val analyzeUrl = AnalyzeUrl(uri.toString())
-                    val url = analyzeUrl.urlNoQuery
+                    val url = uri.toString().substringBefore(",{")
                     var file = requireContext().externalFiles
                     val res = okHttpClient.newCallResponse(0) {
-                        addHeaders(analyzeUrl.headerMap)
                         url(url)
                     }
                     val contentType = res.header("Content-Type") ?: "image/jpeg"

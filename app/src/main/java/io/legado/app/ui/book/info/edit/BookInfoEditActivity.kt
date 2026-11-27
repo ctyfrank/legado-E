@@ -18,7 +18,6 @@ import io.legado.app.help.book.isImage
 import io.legado.app.help.book.isLocal
 import io.legado.app.help.book.isVideo
 import io.legado.app.help.book.removeType
-import io.legado.app.ui.book.changecover.ChangeCoverDialog
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.MD5Utils
@@ -34,8 +33,7 @@ import splitties.views.bottomPadding
 import java.io.FileOutputStream
 
 class BookInfoEditActivity :
-    VMBaseActivity<ActivityBookInfoEditBinding, BookInfoEditViewModel>(),
-    ChangeCoverDialog.CallBack {
+    VMBaseActivity<ActivityBookInfoEditBinding, BookInfoEditViewModel>() {
 
     private val selectCover = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
@@ -80,11 +78,7 @@ class BookInfoEditActivity :
 
     private fun initEvent() = binding.run {
         tvChangeCover.setOnClickListener {
-            viewModel.bookData.value?.let {
-                showDialogFragment(
-                    ChangeCoverDialog(it.name, it.author)
-                )
-            }
+            // 纯本地版：不再在线搜索封面，请使用“选择封面”
         }
         tvSelectCover.setOnClickListener {
             selectCover.launch {
@@ -144,7 +138,7 @@ class BookInfoEditActivity :
         }
     }
 
-    override fun coverChangeTo(coverUrl: String) {
+    private fun coverChangeTo(coverUrl: String) {
         viewModel.book?.customCoverUrl = coverUrl
         binding.tieCoverUrl.setText(coverUrl)
         upCover()

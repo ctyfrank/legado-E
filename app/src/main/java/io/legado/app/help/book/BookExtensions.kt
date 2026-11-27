@@ -4,8 +4,6 @@ package io.legado.app.help.book
 
 import android.net.Uri
 import androidx.core.net.toUri
-import com.script.buildScriptBindings
-import com.script.rhino.RhinoScriptEngine
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.AppPattern
 import io.legado.app.constant.BookSourceType
@@ -13,9 +11,7 @@ import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BaseBook
 import io.legado.app.data.entities.Book
-import io.legado.app.data.entities.BookSource
 import io.legado.app.exception.NoStackTraceException
-import io.legado.app.help.RuleBigDataHelp
 import io.legado.app.help.config.AppConfig
 import io.legado.app.model.localBook.LocalBook
 import io.legado.app.utils.FileDoc
@@ -287,17 +283,13 @@ fun Book.updateTo(newBook: Book): Book {
 }
 
 fun Book.hasVariable(key: String): Boolean {
-    return variableMap.contains(key) || RuleBigDataHelp.hasBookVariable(bookUrl, key)
+    return variableMap.contains(key)
 }
 
 fun Book.getFolderNameNoCache(): String {
     return name.replace(AppPattern.fileNameRegex, "").let {
         it.substring(0, min(9, it.length)) + MD5Utils.md5Encode16(bookUrl)
     }
-}
-
-fun Book.getBookSource(): BookSource? {
-    return appDb.bookSourceDao.getBookSource(origin)
 }
 
 fun Book.isLocalModified(): Boolean {
@@ -317,20 +309,7 @@ fun Book.isSameNameAuthor(other: Any?): Boolean {
 }
 
 fun Book.getExportFileName(suffix: String): String {
-    val jsStr = AppConfig.bookExportFileName
-    if (jsStr.isNullOrBlank()) {
-        return "$name 作者：${getRealAuthor()}.$suffix"
-    }
-    val bindings = buildScriptBindings { bindings ->
-        bindings["epubIndex"] = ""// 兼容老版本,修复可能存在的错误
-        bindings["name"] = name
-        bindings["author"] = getRealAuthor()
-    }
-    return kotlin.runCatching {
-        RhinoScriptEngine.eval(jsStr, bindings).toString() + "." + suffix
-    }.onFailure {
-        AppLog.put("导出书名规则错误,使用默认规则\n${it.localizedMessage}", it)
-    }.getOrDefault("$name 作者：${getRealAuthor()}.$suffix")
+    return "$name 作者：${getRealAuthor()}.$suffix"
 }
 
 /**
@@ -338,24 +317,9 @@ fun Book.getExportFileName(suffix: String): String {
  */
 fun Book.getExportFileName(
     suffix: String,
-    epubIndex: Int,
-    jsStr: String? = AppConfig.episodeExportFileName
+    epubIndex: Int
 ): String {
-    // 默认规则
-    val default = "$name 作者：${getRealAuthor()} [${epubIndex}].$suffix"
-    if (jsStr.isNullOrBlank()) {
-        return default
-    }
-    val bindings = buildScriptBindings { bindings ->
-        bindings["name"] = name
-        bindings["author"] = getRealAuthor()
-        bindings["epubIndex"] = epubIndex
-    }
-    return kotlin.runCatching {
-        RhinoScriptEngine.eval(jsStr, bindings).toString() + "." + suffix
-    }.onFailure {
-        AppLog.put("导出书名规则错误,使用默认规则\n${it.localizedMessage}", it)
-    }.getOrDefault(default).normalizeFileName()
+    return "$name 作者：${getRealAuthor()} [${epubIndex}].$suffix".normalizeFileName()
 }
 
 // 根据当前日期计算章节总数
@@ -374,16 +338,4 @@ fun Book.simulatedTotalChapterNum(): Int {
 
 fun Book.readSimulating(): Boolean {
     return config.readSimulating
-}
-
-fun tryParesExportFileName(jsStr: String): Boolean {
-    val bindings = buildScriptBindings { bindings ->
-        bindings["name"] = "name"
-        bindings["author"] = "author"
-        bindings["epubIndex"] = "epubIndex"
-    }
-    return runCatching {
-        RhinoScriptEngine.eval(jsStr, bindings)
-        true
-    }.getOrDefault(false)
 }

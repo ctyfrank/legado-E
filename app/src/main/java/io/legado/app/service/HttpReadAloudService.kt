@@ -24,7 +24,6 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
-import com.script.ScriptException
 import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.AppPattern
@@ -33,13 +32,17 @@ import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.help.exoplayer.InputStreamDataSource
+import io.legado.app.help.http.addHeaders
+import io.legado.app.help.http.newCallResponse
 import io.legado.app.help.http.okHttpClient
+import io.legado.app.help.http.postForm
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
-import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.ui.book.read.page.entities.TextChapter
 import io.legado.app.utils.FileUtils
+import io.legado.app.utils.GSON
 import io.legado.app.utils.MD5Utils
+import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.printOnDebug
 import io.legado.app.utils.servicePendingIntent
 import io.legado.app.utils.toastOnUi
@@ -55,12 +58,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Response
-import org.mozilla.javascript.WrappedException
 import splitties.init.appCtx
 import java.io.File
 import java.io.InputStream
 import java.net.ConnectException
 import java.net.SocketTimeoutException
+import java.net.URLEncoder
 
 /**
  * 在线朗读
@@ -321,47 +324,53 @@ class HttpReadAloudService : BaseReadAloudService(),
             .createMediaSource(MediaItem.fromUri(fileName))
     }
 
+    /**
+     * 纯本地版：JS 引擎已移除，这里做简单的模板替换后直接请求。
+     * 支持 {{speakText}} / {{speakSpeed}} 两个占位符，以及 url,{...} 中声明的 method/body。
+     */
+    private fun splitUrlOption(url: String): Pair<String, Map<String, Any>?> {
+        val matcher = AppPattern.paramPattern.matcher(url)
+        return if (matcher.find()) {
+            val option = GSON.fromJsonObject<Map<String, Any>>(url.substring(matcher.end())).getOrNull()
+            url.substring(0, matcher.start()) to option
+        } else {
+            url to null
+        }
+    }
+
+    private fun speakUrl(url: String, speakText: String): String {
+        return url
+            .replace("{{speakText}}", URLEncoder.encode(speakText, "UTF-8"))
+            .replace("{{speakSpeed}}", speechRate.toString())
+    }
+
+    private suspend fun getSpeakResponse(httpTts: HttpTTS, speakText: String): Response {
+        val (baseUrl, option) = splitUrlOption(httpTts.url)
+        val url = speakUrl(baseUrl, speakText)
+        val headerMap = httpTts.getHeaderMap()
+        return okHttpClient.newCallResponse {
+            val method = (option?.get("method") as? String)?.uppercase() ?: "GET"
+            val body = when (val bodyOption = option?.get("body")) {
+                is String -> speakUrl(bodyOption, speakText)
+                is Map<*, *> -> GSON.toJson(bodyOption)
+                else -> null
+            }
+            if (method == "POST") {
+                postForm(body ?: "")
+            } else {
+                url(url)
+            }
+            addHeaders(headerMap)
+        }
+    }
+
     private suspend fun getSpeakStream(
         httpTts: HttpTTS,
         speakText: String
     ): InputStream? {
         while (true) {
             try {
-                val analyzeUrl = AnalyzeUrl(
-                    httpTts.url,
-                    speakText = speakText,
-                    speakSpeed = speechRate,
-                    source = httpTts,
-                    readTimeout = 300 * 1000L,
-                    coroutineContext = currentCoroutineContext()
-                )
-                val checkJs = httpTts.loginCheckJs
-                val response = kotlin.runCatching {
-                    analyzeUrl.getResponseAwait().let {
-                        currentCoroutineContext().ensureActive()
-                        if (!checkJs.isNullOrBlank()) {
-                            analyzeUrl.evalJS(checkJs, it) as Response
-                        } else {
-                            it
-                        }
-                    }
-                }.getOrElse { throwable ->
-                    currentCoroutineContext().ensureActive()
-                    if (!checkJs.isNullOrBlank()) {
-                        val errResponse = analyzeUrl.getErrResponse(throwable)
-                        try {
-                            (analyzeUrl.evalJS(checkJs, errResponse) as Response).also {
-                                if (it.code == 500) {
-                                    throw throwable
-                                }
-                            }
-                        } catch (_: Throwable) {
-                            throw throwable
-                        }
-                    } else {
-                        throw throwable
-                    }
-                }
+                val response = getSpeakResponse(httpTts, speakText)
                 response.headers["Content-Type"]?.let { contentType ->
                     val contentType = contentType.substringBefore(";")
                     val ct = httpTts.contentType
@@ -383,11 +392,6 @@ class HttpReadAloudService : BaseReadAloudService(),
             } catch (e: Exception) {
                 when (e) {
                     is CancellationException -> throw e
-                    is ScriptException, is WrappedException -> {
-                        AppLog.put("js错误\n${e.localizedMessage}", e, true)
-                        e.printOnDebug()
-                        throw e
-                    }
 
                     is SocketTimeoutException, is ConnectException -> {
                         downloadErrorNo++

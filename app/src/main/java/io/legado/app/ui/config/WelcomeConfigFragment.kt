@@ -10,7 +10,6 @@ import androidx.preference.Preference
 import io.legado.app.R
 import io.legado.app.constant.PreferKey
 import io.legado.app.help.config.AppConfig
-import io.legado.app.help.http.addHeaders
 import io.legado.app.help.http.newCallResponse
 import io.legado.app.help.http.okHttpClient
 import io.legado.app.lib.dialogs.selector
@@ -18,7 +17,6 @@ import io.legado.app.lib.prefs.SwitchPreference
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.model.BookCover
-import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.MD5Utils
@@ -202,11 +200,9 @@ class WelcomeConfigFragment : PreferenceFragment(),
             lifecycleScope.launch {
                 kotlin.runCatching {
                     appCtx.toastOnUi("下载图片中...")
-                    val analyzeUrl = AnalyzeUrl(uri.toString())
-                    val url = analyzeUrl.urlNoQuery
+                    val url = uri.toString().substringBefore(",{")
                     var file = requireContext().externalFiles
                     val res = okHttpClient.newCallResponse(0) {
-                        addHeaders(analyzeUrl.headerMap)
                         url(url)
                     }
                     val contentType = res.header("Content-Type") ?: "image/jpeg"

@@ -15,7 +15,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.gif.GifDrawable
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
-import io.legado.app.model.analyzeRule.AnalyzeUrl.Companion.paramPattern
+import io.legado.app.constant.AppPattern.paramPattern
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import java.lang.ref.WeakReference
@@ -30,9 +30,7 @@ import kotlin.text.toIntOrNull
 import androidx.core.graphics.drawable.toDrawable
 import android.graphics.Color
 import com.bumptech.glide.request.RequestOptions
-import io.legado.app.data.appDb
 import io.legado.app.help.glide.OkHttpModelLoader
-import io.legado.app.model.analyzeRule.AnalyzeUrl
 
 class GlideImageGetter(
     context: Context,
@@ -48,9 +46,6 @@ class GlideImageGetter(
     private val emptyDrawable by lazy {
         Color.TRANSPARENT.toDrawable()
     }
-    private val bookSource by lazy {
-        sourceOrigin?.let { appDb.bookSourceDao.getBookSource(it) }
-    }
 
     override fun getDrawable(source: String?): Drawable {
         val context = contextRef.get()
@@ -64,14 +59,7 @@ class GlideImageGetter(
             if (urlMatcher.find()) {
                 val urlOptionStr = source.substring(urlMatcher.end())
                 urlOption = GSON.fromJsonObject<Map<String, String>>(urlOptionStr).getOrNull()
-                data = if (source.startsWith("data:image/svg")) {
-                    source.take(urlMatcher.start())
-                } else {
-                    AnalyzeUrl(
-                        source,
-                        source = bookSource
-                    ).url
-                }
+                data = source.take(urlMatcher.start())
             }
             val inputStream =
                 ByteArrayInputStream(Base64.decode((data ?: source).substringAfter(",")))

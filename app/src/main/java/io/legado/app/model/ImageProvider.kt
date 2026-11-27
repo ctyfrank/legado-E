@@ -7,7 +7,6 @@ import androidx.collection.LruCache
 import io.legado.app.R
 import io.legado.app.constant.AppLog.putDebug
 import io.legado.app.data.entities.Book
-import io.legado.app.data.entities.BookSource
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isEpub
@@ -119,12 +118,11 @@ object ImageProvider {
     }
 
     /**
-     *缓存网络图片和epub图片
+     *缓存本地书籍(epub/pdf/mobi)图片
      */
     suspend fun cacheImage(
         book: Book,
-        src: String,
-        bookSource: BookSource?
+        src: String
     ): File {
         return withContext(IO) {
             val vFile = BookHelp.getImage(book, src)
@@ -133,10 +131,7 @@ object ImageProvider {
                     book.isEpub -> EpubFile.getImage(book, src)
                     book.isPdf -> PdfFile.getImage(book, src)
                     book.isMobi -> MobiFile.getImage(book, src)
-                    else -> {
-                        BookHelp.saveImage(bookSource, book, src)
-                        null
-                    }
+                    else -> null
                 }
                 inputStream?.use { input ->
                     val newFile = FileUtils.createFileIfNotExist(vFile.absolutePath)
@@ -154,10 +149,9 @@ object ImageProvider {
      */
     suspend fun getImageSize(
         book: Book,
-        src: String,
-        bookSource: BookSource?
+        src: String
     ): Size {
-        val file = cacheImage(book, src, bookSource)
+        val file = cacheImage(book, src)
         val op = BitmapFactory.Options()
         // inJustDecodeBounds如果设置为true,仅仅返回图片实际的宽和高,宽和高是赋值给opts.outWidth,opts.outHeight;
         op.inJustDecodeBounds = true
