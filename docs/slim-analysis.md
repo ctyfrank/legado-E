@@ -461,3 +461,51 @@ moreMenuItems.addAll(menuItems.subList(5, menuItems.size))
 git checkout main            # 回到未裁剪状态
 git revert <sha>             # 或逐条回滚某一项功能
 ```
+
+---
+
+## 11. 第二阶段：纯本地化（移除在线书源 / RSS / 规则引擎）
+
+> 分支 `local-only`（后续合并进 `slim` 与 `main`）。目标：只读本地书，保留 Web 服务。
+
+### 11.1 删除范围
+
+| 层 | 删除内容 |
+|---|---|
+| 订阅 | `ui/rss`、`ui/main/rss`、`model/rss`、`RssSource/RssArticle/RssStar/RssReadRecord/RuleSub` 实体与 DAO、规则订阅、RSS 调试 WebSocket、RSS API controller |
+| 书源 | 书源管理/编辑/调试/校验、`ui/book/search`、`ui/main/explore`、`ui/book/explore`、`ui/book/changesource`、`ui/login`、`ui/browser`、`ui/book/cache` |
+| 抓取 | `model/webBook`、`model/analyzeRule`、`model/CacheBook`、`model/SourceCallBack`、`model/Debug`、`model/CheckSource`、`model/remote` |
+| 规则引擎 | `help/source`、`help/rhino`、`help/webView`、`help/JsExtensions`、`help/RuleBigDataHelp`、整包 `data/entities/rule/**`、`modules:rhino` 模块 |
+| 数据 | `BookSource/BookSourcePart/Cache` 实体、`BookSourceDao/CacheDao`、`SearchBook` 实体与 DAO；Room **89 → 90** + `migration_89_90`（DROP 表） |
+| 资源 | 47 个布局/菜单、RSS 图标、`assets/defaultData/{bookSources,rssSources,dictRules,coverRule,directLinkUpload}.json` |
+
+### 11.2 实测
+
+| 指标 | slim 分支 | 纯本地版 | 变化 |
+|---|---:|---:|---:|
+| debug APK | 31.32 MB | **29.47 MB** | −1.85 MB |
+| 代码（相对 `main`） | — | — | **−48,699 行**（412 文件） |
+| 底部导航 | 书架/发现/RSS/我的 | **书架 / 我的** | −2 |
+| Room 版本 | 89 | **90** | 破坏性迁移 |
+
+### 11.3 因移除 JS 引擎而降级的能力
+
+| 能力 | 现状 | 处理方式 |
+|---|---|---|
+| 替换规则 `@js:` / `<js>` | 不再生效 | `ReplaceRule.isJsReplacement()` 判定后**跳过**该规则（不会把脚本写进正文） |
+| TXT 目录规则 JS 表达式 | 不再生效 | 仅纯正则规则可用；内置 26 条默认规则均为正则 |
+| 朗读引擎 `{{js}}` 模板 | 不再生效 | HTTP 朗读仅支持 `{{speakText}}` / `{{speakSpeed}}` |
+| 书籍简介 `<useweb>` | 不可用 | 仅 `<usehtml>` / `<md>` |
+| 正文图片解密（imageDecodeJs） | 不可用 | 直接按普通图片加载 |
+
+### 11.4 保留清单（刻意不动）
+
+本地阅读链路：`model/localBook/**`、`modules:book`（EPUB/UMD）、`lib:mobi`、`ui/book/read/**`、`ui/book/toc/**`、`ui/book/searchContent/**`、
+替换净化、书签、阅读记录、朗读 TTS（系统 + HTTP）、备份/WebDAV、Web 服务（`service/WebService` + `web/**` + `assets/web/**`）、Cronet。
+
+### 11.5 回滚
+
+```bash
+git checkout slim     # 回到「只删媒体/外围」状态（仍有书源与 RSS）
+git checkout main     # 回到原始上游
+```

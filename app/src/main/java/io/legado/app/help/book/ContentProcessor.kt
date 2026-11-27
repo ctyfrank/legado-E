@@ -159,7 +159,7 @@ class ContentProcessor private constructor(
                 effectiveReplaceRules = arrayListOf()
                 mContent = mContent.lines().joinToString("\n") { it.trim() }
                 getContentReplaceRules().forEach { item ->
-                    if (item.pattern.isEmpty()) {
+                    if (item.pattern.isEmpty() || item.isJsReplacement()) {
                         return@forEach
                     }
                     try {

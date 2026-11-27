@@ -75,6 +75,10 @@ object ReplaceRuleController {
             if (rule.pattern.isEmpty()) {
                 returnData.setErrorMsg("替换规则不能为空")
             }
+            if (rule.isJsReplacement()) {
+                returnData.setErrorMsg("纯本地版不支持 @js: 替换规则")
+                return returnData
+            }
             val text = map["text"] as String
             val content = try {
                 if (rule.isRegex) {

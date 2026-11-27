@@ -125,7 +125,7 @@ data class BookChapter(
         }
         if (useReplace && replaceRules != null) kotlin.run {
             replaceRules.forEach { item ->
-                if (item.pattern.isNotEmpty()) {
+                if (item.pattern.isNotEmpty() && !item.isJsReplacement()) {
                     try {
                         val mDisplayTitle = if (item.isRegex) {
                             displayTitle.replace(

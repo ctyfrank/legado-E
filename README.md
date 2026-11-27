@@ -1,3 +1,21 @@
+> ## ⚠️ 本仓库已裁剪为「纯本地阅读器」
+>
+> 这是一个个人使用的 fork，**只保留本地书籍阅读**（TXT / EPUB / UMD / MOBI）与 **Web 服务**（电脑浏览器访问手机书架）。
+>
+> **已移除**：在线书源、书源规则引擎（AnalyzeRule + Rhino/JS）、书源搜索、发现页、换源、
+> 订阅源（RSS）、书源登录/验证码、离线缓存、字典查询、音频播放、视频播放（含弹幕）、漫画、
+> 检查更新、Firebase 统计、7 个备用启动图标、Samsung S-Pen 遥控。
+>
+> **数据库**：Room 版本 89 → 90。升级时会 `DROP` 掉 `book_sources` / `caches` / `rss*` / `sourceSubs` 等表，
+> 本地书籍、章节、阅读进度、替换规则、书签、朗读配置均保留。
+>
+> **已知限制**（JS 引擎移除导致）：
+> - 替换规则中带 `@js:` / `<js>` 的规则会被**跳过**（不再生效，也不会把脚本写进正文）；
+> - TXT 目录规则里的 JS 表达式不生效，仅支持纯正则规则（内置 26 条默认规则都是正则）；
+> - 朗读引擎配置里的 `{{js}}` 模板不生效，HTTP 朗读仅支持 `{{speakText}}` / `{{speakSpeed}}` 文本替换；
+> - 书籍简介只支持 `<usehtml>` / `<md>`，`<useweb>` 不可用。
+>
+> 裁剪过程、实测数据与回滚方式见 [docs/slim-analysis.md](docs/slim-analysis.md)。
 <div align="center">
 <img width="125" height="125" src="https://gitee.com/lyc486/legado/raw/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="legado"/>
 <br>

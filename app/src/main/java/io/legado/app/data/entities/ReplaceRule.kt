@@ -112,6 +112,13 @@ data class ReplaceRule(
         }
     }
 
+    /**
+     * 纯本地版：JS 引擎已移除，带 @js: / <js> 的替换规则无法执行，
+     * 必须跳过而不是把 JS 源码当字面量写进正文。
+     */
+    fun isJsReplacement(): Boolean =
+        replacement.startsWith("@js:") || replacement.contains("<js>", ignoreCase = true)
+
     fun getValidTimeoutMillisecond(): Long {
         if (timeoutMillisecond <= 0) {
             return 3000L
