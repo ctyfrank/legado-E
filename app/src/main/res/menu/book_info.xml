@@ -3,12 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/menu_custom_btn"
-        android:icon="@drawable/ic_custom"
-        android:title="@string/custom_button"
-        app:showAsAction="ifRoom" />
-
-    <item
         android:id="@+id/menu_edit"
         android:icon="@drawable/ic_edit"
         android:title="@string/edit"
@@ -31,18 +25,8 @@
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/menu_login"
-        android:title="@string/login"
-        app:showAsAction="never" />
-
-    <item
         android:id="@+id/menu_top"
         android:title="@string/to_top"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/menu_set_source_variable"
-        android:title="@string/set_source_variable"
         app:showAsAction="never" />
 
     <item
