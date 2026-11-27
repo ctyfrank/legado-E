@@ -20,6 +20,7 @@ object DatabaseMigrations {
             migration_31_32, migration_32_33, migration_33_34, migration_34_35,
             migration_35_36, migration_36_37, migration_37_38, migration_38_39,
             migration_39_40, migration_40_41, migration_41_42, migration_42_43,
+            migration_89_90,
         )
     }
 
@@ -418,4 +419,19 @@ object DatabaseMigrations {
     )
     class Migration_84_85 : AutoMigrationSpec
 
+    /**
+     * 纯本地版：移除书源 / 订阅源 / 缓存 相关表与视图。
+     */
+    private val migration_89_90 = object : Migration(89, 90) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("DROP VIEW IF EXISTS bookSourcePart")
+            db.execSQL("DROP TABLE IF EXISTS book_sources")
+            db.execSQL("DROP TABLE IF EXISTS caches")
+            db.execSQL("DROP TABLE IF EXISTS rssSources")
+            db.execSQL("DROP TABLE IF EXISTS rssArticles")
+            db.execSQL("DROP TABLE IF EXISTS rssStars")
+            db.execSQL("DROP TABLE IF EXISTS rssReadRecords")
+            db.execSQL("DROP TABLE IF EXISTS sourceSubs")
+        }
+    }
 }
