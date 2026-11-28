@@ -76,6 +76,8 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
     private val idBookshelf1 = 11
     private val idBookshelf2 = 12
     private val idMy = 3
+    // 底部导航菜单项 id（与 Fragment 逻辑 id 是两套东西，不能混用）
+    private val menuItemIds = intArrayOf(R.id.menu_bookshelf, R.id.menu_my_config)
     private var exitTime: Long = 0
     private var bookshelfReselected: Long = 0
     private var pagePosition = 0
@@ -142,7 +144,8 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
             R.id.menu_my_config ->
                 viewPagerMain.setCurrentItem(realPositions.indexOf(idMy), false)
         }
-        return false
+        // 必须返回 true：否则导航栏不更新选中项，再点书架会被当成"重复点击"而不切页
+        return true
     }
 
     override fun onNavigationItemReselected(item: MenuItem) {
@@ -360,10 +363,11 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
 
         override fun onPageSelected(position: Int) {
             pagePosition = position
-            // realPositions 存的是逻辑 id，不是菜单下标：必须用 findItem 查找，
-            // 否则会按索引取菜单项（首页 id=3 在只有 2 个 tab 时越界崩溃）
-            binding.bottomNavigationView.menu
-                .findItem(realPositions[position])?.isChecked = true
+            // realPositions 是 Fragment 逻辑 id，不能当菜单下标/菜单 id 用；
+            // 这里按位置映射到真实的 R.id.menu_* 再更新选中态
+            menuItemIds.getOrNull(position)?.let { menuId ->
+                binding.bottomNavigationView.menu.findItem(menuId)?.isChecked = true
+            }
         }
 
     }
