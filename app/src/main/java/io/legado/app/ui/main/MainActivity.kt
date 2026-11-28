@@ -360,7 +360,10 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
 
         override fun onPageSelected(position: Int) {
             pagePosition = position
-            binding.bottomNavigationView.menu[realPositions[position]].isChecked = true
+            // realPositions 存的是逻辑 id，不是菜单下标：必须用 findItem 查找，
+            // 否则会按索引取菜单项（首页 id=3 在只有 2 个 tab 时越界崩溃）
+            binding.bottomNavigationView.menu
+                .findItem(realPositions[position])?.isChecked = true
         }
 
     }

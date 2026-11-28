@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 共存版独立应用名，避免与官方版/其它版本混淆 -->
-    <string name="app_name">本地阅读</string>
+    <!-- 共存版独立应用名（带数字，便于与其它版本区分） -->
+    <string name="app_name">本地阅读1</string>
 </resources>
